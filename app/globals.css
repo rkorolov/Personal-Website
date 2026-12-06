@@ -2,4 +2,129 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --paper: #f3ecdd;
+  --ink: #1b1714;
+}
 
+html {
+  scroll-behavior: smooth;
+  background: var(--paper);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #e9c6c3;
+  color: #1b1714;
+}
+
+/* paper grain laid over everything — subtle, non-interactive */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.2  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* hand-cut ransom-note letters, like the RUSLANA collage */
+.cutout {
+  display: inline-block;
+  background: #c79a68;
+  color: #1b1714;
+  padding: 0.05em 0.22em 0.1em;
+  margin: 0 0.04em;
+  box-shadow: 2px 3px 0 rgba(27, 23, 20, 0.25);
+  clip-path: polygon(3% 6%, 97% 0, 100% 92%, 6% 100%);
+}
+
+/* a strip of masking tape */
+.tape {
+  position: absolute;
+  width: 88px;
+  height: 26px;
+  background: rgba(233, 198, 195, 0.75);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.cd-spin {
+  animation: cd-spin 3.2s linear infinite;
+}
+@keyframes cd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ink-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.35s ease;
+}
+.ink-link:hover {
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cd-spin {
+    animation: none;
+  }
+}
+
+.prose {
+  --tw-prose-body: #1b1714;
+  --tw-prose-headings: #1b1714;
+  --tw-prose-quotes: #4a423b;
+  --tw-prose-bold: #1b1714;
+  --tw-prose-links: #9c1c1c;
+  --tw-prose-captions: #4a423b;
+  --tw-prose-hr: rgba(27, 23, 20, 0.2);
+}
+
+/* ── travel maps ── */
+.city-map .maplibregl-canvas {
+  /* tint the grey basemap toward the site's paper tones */
+  filter: sepia(0.45) saturate(0.7) hue-rotate(-8deg) brightness(1.02) contrast(0.95);
+}
+.city-map .maplibregl-ctrl-attrib {
+  font-family: var(--font-type), monospace;
+  font-size: 10px;
+}
+.place-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #1b1714;
+  color: #f3ecdd;
+  font-family: var(--font-type), monospace;
+  font-size: 13px;
+  border: 2px solid #f3ecdd;
+  box-shadow: 0 3px 8px rgba(27, 23, 20, 0.35);
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s;
+}
+.place-pin:hover,
+.place-pin:focus-visible {
+  transform: scale(1.12);
+  outline: none;
+}
+.place-pin.is-active {
+  background: #9c1c1c;
+  transform: scale(1.25);
+  z-index: 2;
+}

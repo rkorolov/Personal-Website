@@ -1,0 +1,31 @@
+---
+# Copy this file, rename it (e.g. lisbon-2026.mdx), and drop the leading underscore.
+# Put photos in /public/images/travel/<trip>/.
+title: "Lisbon"
+city: Lisbon
+country: Portugal
+lat: 38.7223                 # city center, for the globe pin
+lng: -9.1393
+zoom: 13                     # optional: starting zoom for the city map
+date: 2026-01-01
+excerpt: "One line for the postcard."
+cover: /images/travel/trip/cover.jpg   # optional
+draft: true                  # delete this line to publish
+
+# Coordinates: right-click a spot in Google Maps → click the numbers to copy "lat, lng".
+places:
+  - id: some-place           # short, lowercase, no spaces; used by <Place id="...">
+    name: "Some Place"
+    kind: "café"             # optional: museum, bar, park…
+    lat: 38.71
+    lng: -9.14
+    blurb: "One or two sentences that show on the map card."
+---
+
+Opening paragraph. Mention a pin inline: <Place id="some-place">this café</Place>,
+or just <Place id="some-place" /> to use its name.
+
+<Gallery>
+  <Figure src="/images/travel/trip/1.jpg" caption="a caption" />
+  <Figure src="/images/travel/trip/2.jpg" caption="another" />
+</Gallery>
