@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useNowPlaying, PLAYBACK_EVENT, requestPlay } from "./music/useNowPlaying";
 
 function ago(iso) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -11,30 +12,15 @@ function ago(iso) {
   return `${days} day${days > 1 ? "s" : ""} ago`;
 }
 
-/** A little spinning record showing what I'm listening to on Spotify. */
+/** "now spinning" on the contents card: click the record to play it (through the music dock). */
 export default function NowPlaying({ className = "" }) {
-  const [state, setState] = useState({ loading: true });
+  const state = useNowPlaying();
+  const [visitorPlaying, setVisitorPlaying] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      if (document.visibilityState === "hidden") return;
-      try {
-        const res = await fetch("/api/now-playing");
-        const data = await res.json();
-        if (alive) setState(data);
-      } catch {
-        if (alive) setState({ configured: true, track: null });
-      }
-    };
-    load();
-    const id = setInterval(load, 45000);
-    document.addEventListener("visibilitychange", load);
-    return () => {
-      alive = false;
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", load);
-    };
+    const on = (e) => setVisitorPlaying(Boolean(e.detail?.playing));
+    window.addEventListener(PLAYBACK_EVENT, on);
+    return () => window.removeEventListener(PLAYBACK_EVENT, on);
   }, []);
 
   if (state.loading) return <div className={`h-14 ${className}`} aria-hidden="true" />;
@@ -51,33 +37,41 @@ export default function NowPlaying({ className = "" }) {
 
   const t = state.track;
   if (!t) return null;
+  const spinning = visitorPlaying || t.playing;
 
   return (
-    <a
-      href={t.url ?? undefined}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`group flex items-center gap-4 ${className}`}
-      aria-label={`${t.playing ? "now spinning" : "last spun"}: ${t.title} by ${t.artist}`}
-    >
-      {/* a tiny record with the album art as its label */}
-      <span className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ink shadow-md ${t.playing ? "cd-spin" : ""}`} style={{ animationDuration: "4s" }}>
-        <span className="absolute inset-1 rounded-full border border-white/10" />
-        <span className="absolute inset-2.5 rounded-full border border-white/5" />
-        {t.art && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={t.art} alt="" className="h-7 w-7 rounded-full object-cover" />
-        )}
-        <span className="absolute h-1.5 w-1.5 rounded-full bg-paper" />
-      </span>
+    <div className={`flex items-center gap-4 ${className}`}>
+      {/* a tiny record with the album art as its label: click to play */}
+      <button
+        type="button"
+        onClick={() => t.id && requestPlay()}
+        disabled={!t.id}
+        aria-label={visitorPlaying ? `pause ${t.title}` : `play ${t.title} by ${t.artist}`}
+        className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ink shadow-md transition-transform hover:scale-105"
+      >
+        <span className={`absolute inset-0 grid place-items-center rounded-full ${spinning ? "cd-spin" : ""}`} style={{ animationDuration: "4s" }}>
+          <span className="absolute inset-1 rounded-full border border-white/10" />
+          <span className="absolute inset-2.5 rounded-full border border-white/5" />
+          {t.art && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={t.art} alt="" className="h-7 w-7 rounded-full object-cover" />
+          )}
+          <span className="absolute h-1.5 w-1.5 rounded-full bg-paper" />
+        </span>
+        <span className="absolute -right-0.5 -top-0.5 grid h-5 w-5 place-items-center rounded-full bg-lacquer text-[9px] text-paper">
+          {visitorPlaying ? "❚❚" : "▶"}
+        </span>
+      </button>
       <span className="min-w-0">
         <span className="flex items-center gap-2 font-type text-[11px] uppercase tracking-[0.2em] text-lacquer">
           {t.playing && <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-lacquer" />}
           {t.playing ? "now spinning" : `last spun · ${t.playedAt ? ago(t.playedAt) : "recently"}`}
         </span>
-        <span className="block truncate font-display text-xl italic group-hover:underline">{t.title}</span>
+        <a href={t.url ?? undefined} target="_blank" rel="noopener noreferrer" className="block truncate font-display text-xl italic hover:underline">
+          {t.title}
+        </a>
         <span className="block truncate text-sm text-ink-soft">{t.artist}</span>
       </span>
-    </a>
+    </div>
   );
 }

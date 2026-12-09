@@ -6,19 +6,23 @@ export const metadata = { title: "paintings — ruslana korolov" };
 function Placard({ p }) {
   return (
     <Link href={`/paintings/${p.slug}`} className="group block">
+      {/* the frame takes the painting's own shape, nothing gets cropped */}
       <div className="border-[10px] border-ink bg-paper-deep p-3 shadow-[0_14px_30px_rgba(27,23,20,0.25)] transition-transform duration-500 group-hover:-translate-y-1">
         {p.cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.cover} alt={p.title} className="aspect-[4/5] w-full object-cover" />
+          <img src={p.thumb ?? p.cover} alt={p.title} loading="lazy" decoding="async" className="block h-auto w-full" />
         ) : (
           <div className="flex aspect-[4/5] items-center justify-center font-type text-sm text-ink-soft">[ painting ]</div>
         )}
       </div>
-      {/* museum wall label */}
-      <div className="mx-auto mt-5 w-[85%] bg-white/70 px-4 py-3 text-sm shadow-sm">
-        <p className="font-display text-lg italic leading-tight">{p.title}{p.year ? `, ${p.year}` : ""}</p>
-        <p className="mt-0.5">{p.kind === "mine" ? "Ruslana Korolov" : p.artist}</p>
-        {p.medium && <p className="text-ink-soft">{p.medium}{p.dimensions ? ` · ${p.dimensions}` : ""}</p>}
+      {/* a quiet caption instead of a museum card */}
+      <div className="mt-3 px-1">
+        <p className="font-display text-lg italic leading-tight group-hover:text-lacquer">
+          {p.title}
+          {p.year && <span className="font-type text-xs not-italic text-ink-soft"> · {p.year}</span>}
+          {p.kind !== "mine" && p.artist && <span className="text-ink-soft">, {p.artist}</span>}
+        </p>
+        {p.blurb && <p className="mt-1 line-clamp-2 text-sm leading-snug text-ink-soft">{p.blurb}</p>}
       </div>
     </Link>
   );
@@ -32,8 +36,11 @@ function Wall({ title, note, posts, empty }) {
         <p className="font-type text-xs text-ink-soft">{note}</p>
       </div>
       {posts.length ? (
-        <div className="grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((p) => <Placard key={p.slug} p={p} />)}
+        // rows read left-to-right, newest first; frames keep their own shape and hang from a shared top line
+        <div className="grid items-start gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.map((p) => (
+            <Placard key={p.slug} p={p} />
+          ))}
         </div>
       ) : (
         <p className="font-type text-sm text-ink-soft">{empty}</p>
@@ -50,7 +57,7 @@ export default function Paintings() {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-24 pt-28 sm:px-6">
       <header className="bg-rose px-6 py-14 text-center shadow-[0_10px_30px_rgba(27,23,20,0.12)] sm:px-12">
-        <p className="font-type text-xs uppercase tracking-[0.3em] text-ink-soft">side b · 04</p>
+        <p className="font-type text-xs uppercase tracking-[0.3em] text-ink-soft">paintings</p>
         <h1 className="mx-auto mt-4 max-w-3xl font-type text-4xl uppercase leading-snug sm:text-6xl">
           i am a museum of everything i&apos;ve loved
         </h1>

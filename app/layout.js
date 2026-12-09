@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import SiteNav from "./components/SiteNav";
 import SiteFooter from "./components/SiteFooter";
+import MusicDock from "./components/music/MusicDock";
 
 const serif = EB_Garamond({ subsets: ["latin"], variable: "--font-serif", style: ["normal", "italic"] });
 const display = Cormorant_Garamond({ subsets: ["latin"], variable: "--font-display", weight: ["400", "500", "600"], style: ["normal", "italic"] });
@@ -21,6 +22,7 @@ export default function RootLayout({ children }) {
         <SiteNav />
         {children}
         <SiteFooter />
+        <MusicDock />
         <Analytics />
       </body>
     </html>

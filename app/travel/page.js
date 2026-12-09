@@ -55,7 +55,7 @@ export default function Travel() {
         <img src="/images/jazz.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
         <div className="absolute inset-0 bg-ink/45" />
         <div className="relative">
-          <p className="font-type text-xs uppercase tracking-[0.3em] text-paper/70">side b · 05</p>
+          <p className="font-type text-xs uppercase tracking-[0.3em] text-paper/70">travel</p>
           <h1 className="mt-4 font-display text-6xl italic sm:text-8xl">postcards</h1>
           <p className="mt-4 font-type text-sm text-paper/80">wish you were here.</p>
         </div>
