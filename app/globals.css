@@ -128,3 +128,40 @@ body {
   transform: scale(1.25);
   z-index: 2;
 }
+/* pins for places with photos: a round photo with a number badge */
+.place-pin.has-photo {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  overflow: visible;
+  background: #f3ecdd;
+}
+.place-pin.has-photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+.place-pin-n {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #1b1714;
+  color: #f3ecdd;
+  font-size: 11px;
+  border: 2px solid #f3ecdd;
+}
+.place-pin.has-photo.is-active {
+  background: #9c1c1c;
+  box-shadow: 0 0 0 3px #9c1c1c, 0 3px 8px rgba(27, 23, 20, 0.35);
+}
+.place-pin.has-photo.is-active .place-pin-n {
+  background: #9c1c1c;
+}
+

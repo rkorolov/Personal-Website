@@ -16,10 +16,13 @@ export default function CityMap({ city, country, dateLabel, excerpt, lat, lng, z
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef({});
+  const overviewRef = useRef(null); // zooms the map back out to show every pin
   const [selected, setSelected] = useState(null);
+  const [photoIdx, setPhotoIdx] = useState(0);
   const [failed, setFailed] = useState(false);
 
   const place = places.find((p) => p.id === selected) ?? null;
+  const photo = place?.photos?.[photoIdx] ?? null;
 
   useEffect(() => {
     let map;
@@ -45,8 +48,20 @@ export default function CityMap({ city, country, dateLabel, excerpt, lat, lng, z
           const el = document.createElement("button");
           el.type = "button";
           el.className = "place-pin";
-          el.textContent = String(p.n);
           el.setAttribute("aria-label", `${p.n}. ${p.name}`);
+          if (p.thumb) {
+            // places with photos get a little round photo as their pin
+            el.classList.add("has-photo");
+            const img = document.createElement("img");
+            img.src = p.thumb;
+            img.alt = "";
+            const n = document.createElement("span");
+            n.className = "place-pin-n";
+            n.textContent = String(p.n);
+            el.append(img, n);
+          } else {
+            el.textContent = String(p.n);
+          }
           el.addEventListener("click", (ev) => {
             ev.stopPropagation();
             setSelected(p.id);
@@ -55,17 +70,25 @@ export default function CityMap({ city, country, dateLabel, excerpt, lat, lng, z
           new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
         });
 
-        if (places.length > 1) {
-          const lngs = places.map((p) => p.lng);
-          const lats = places.map((p) => p.lat);
-          map.fitBounds(
-            [
-              [Math.min(...lngs), Math.min(...lats)],
-              [Math.max(...lngs), Math.max(...lats)],
-            ],
-            { padding: wide ? { top: 80, bottom: 80, left: 460, right: 80 } : 50, maxZoom: 15, duration: 0 }
-          );
-        }
+        overviewRef.current = (duration = 900) => {
+          if (places.length > 1) {
+            const lngs = places.map((p) => p.lng);
+            const lats = places.map((p) => p.lat);
+            map.fitBounds(
+              [
+                [Math.min(...lngs), Math.min(...lats)],
+                [Math.max(...lngs), Math.max(...lats)],
+              ],
+              { padding: wide ? { top: 80, bottom: 80, left: 460, right: 80 } : 50, maxZoom: 15, duration, essential: false }
+            );
+          } else {
+            map.easeTo({ center: places[0] ? [places[0].lng, places[0].lat] : [lng, lat], zoom, duration, essential: false });
+          }
+        };
+        overviewRef.current(0);
+
+        // clicking empty map (not a pin) goes back to the overview
+        map.on("click", () => setSelected(null));
       } catch (err) {
         console.error("[map]", err);
         setFailed(true);
@@ -79,10 +102,15 @@ export default function CityMap({ city, country, dateLabel, excerpt, lat, lng, z
     };
   }, [lat, lng, zoom, places]);
 
-  // highlight + fly to the selected pin
+  // highlight + fly to the selected pin, or back out to the overview
   useEffect(() => {
+    setPhotoIdx(0);
     Object.entries(markersRef.current).forEach(([id, el]) => el.classList.toggle("is-active", id === selected));
-    if (!place || !mapRef.current) return;
+    if (!mapRef.current) return;
+    if (!place) {
+      overviewRef.current?.();
+      return;
+    }
     const wide = window.matchMedia("(min-width: 768px)").matches;
     mapRef.current.flyTo({
       center: [place.lng, place.lat],
@@ -100,8 +128,13 @@ export default function CityMap({ city, country, dateLabel, excerpt, lat, lng, z
   }, []);
   useEffect(() => {
     const on = (e) => focus(e.detail?.id);
+    const onKey = (e) => e.key === "Escape" && setSelected(null);
     window.addEventListener(PLACE_EVENT, on);
-    return () => window.removeEventListener(PLACE_EVENT, on);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener(PLACE_EVENT, on);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [focus]);
 
   return (
@@ -122,6 +155,28 @@ export default function CityMap({ city, country, dateLabel, excerpt, lat, lng, z
           <div className="mt-5 min-h-[7rem] border-y border-dashed border-ink/25 py-4" aria-live="polite">
             {place ? (
               <>
+                <button type="button" onClick={() => setSelected(null)} className="mb-3 font-type text-xs text-ink-soft ink-link">
+                  ← all places
+                </button>
+                {photo && (
+                  <figure className="relative mx-auto mb-4 w-[85%] rotate-[-1.5deg] bg-white p-2.5 pb-3 shadow-[0_8px_20px_rgba(27,23,20,0.2)]">
+                    <span className="tape -top-3 left-1/2 h-5 w-16 -translate-x-1/2 rotate-2" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo.src} alt={photo.caption ?? place.name} className="max-h-[42svh] w-full object-cover" />
+                    {(photo.caption || place.photos.length > 1) && (
+                      <figcaption className="mt-2 flex items-center justify-between gap-2 font-type text-xs text-ink-soft">
+                        <span>{photo.caption}</span>
+                        {place.photos.length > 1 && (
+                          <span className="flex shrink-0 items-center gap-2">
+                            <button type="button" aria-label="previous photo" onClick={() => setPhotoIdx((i) => (i - 1 + place.photos.length) % place.photos.length)}>‹</button>
+                            {photoIdx + 1}/{place.photos.length}
+                            <button type="button" aria-label="next photo" onClick={() => setPhotoIdx((i) => (i + 1) % place.photos.length)}>›</button>
+                          </span>
+                        )}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
                 <p className="flex items-center gap-2">
                   <span className="grid h-6 w-6 place-items-center rounded-full bg-lacquer font-type text-xs text-paper">{place.n}</span>
                   {place.kind && <span className="font-type text-[11px] uppercase tracking-[0.2em] text-ink-soft">{place.kind}</span>}

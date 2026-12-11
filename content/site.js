@@ -57,3 +57,12 @@ export const organizations = [
   { org: "Washington Yacht Club", role: "Website & Database Manager" },
   { org: "Society of Women Engineers", role: "Member" },
 ];
+
+// The hero "magazine cover". With one painting it's a fixed cover; list several
+// (slugs from content/paintings, e.g. ["sea-and-clouds", "windmill", "farmhouse"])
+// and the cover rotates through them daily.
+export const cover = {
+  paintings: ["sea-and-clouds"],
+  // corner: "Vol. 26",      // optional text for the top-right corner of the cover
+  // issueDate: "Sept. 15, 2026", // uncomment to pin a fixed date; otherwise it shows today's
+};

@@ -24,7 +24,7 @@
     "gray-matter": "^4.0.3",
     "maplibre-gl": "^5.24.1",
     "next": "^14.2.23",
-    "next-mdx-remote": "^5.0.0",
+    "next-mdx-remote": "^6.0.0",
     "next-sanity": "^7.0.2",
     "react": "^18",
     "react-dom": "^18",

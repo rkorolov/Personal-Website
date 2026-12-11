@@ -1,22 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PLAYBACK_EVENT, requestPlay } from "./music/useNowPlaying";
 import { starPoints } from "./shapes";
 
 /**
  * The title "CD": a navy disc with my name where the artist would go.
- * Click / tap (or Enter) to spin it.
+ * Click / tap (or Enter) to spin it, and play my latest Spotify track (via the music dock).
+ * It keeps spinning while the song plays.
  */
 export default function CDTitle({ topLine = "the blog of", first = "RUSLANA", last = "KOROLOV" }) {
   const [playing, setPlaying] = useState(false);
+
+  // follow the real playback state from the music dock (if Spotify is connected)
+  useEffect(() => {
+    const on = (e) => setPlaying(Boolean(e.detail?.playing));
+    window.addEventListener(PLAYBACK_EVENT, on);
+    return () => window.removeEventListener(PLAYBACK_EVENT, on);
+  }, []);
   const rim = "ENGINEERING  ·  PAINTINGS  ·  TRAVEL  ·  PER ASPERA AD ASTRA  ·  ℗ 2026  ·  ";
 
   return (
     <button
       type="button"
-      onClick={() => setPlaying((p) => !p)}
+      onClick={() => {
+        setPlaying((p) => !p);
+        requestPlay();
+      }}
       aria-pressed={playing}
-      aria-label={`${first} ${last} — ${playing ? "stop" : "spin"} the disc`}
+      aria-label={`${first} ${last}: ${playing ? "stop" : "play"} the record`}
       className="group relative block aspect-square w-full rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-lacquer/50"
     >
       <svg

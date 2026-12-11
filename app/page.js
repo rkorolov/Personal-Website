@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import CDTitle from "./components/CDTitle";
 import HorseGallop from "./components/HorseGallop";
 import SwanDivider from "./components/SwanDivider";
 import { InkFilterDefs } from "./components/InkFilter";
-import { profile, experience, projects, organizations } from "@/content/site";
+import { profile, experience, projects, organizations, cover } from "@/content/site";
+import CoverHero, { issueDateLabel } from "./components/CoverHero";
 import NowPlaying from "./components/NowPlaying";
 import RunningLog, { upcomingRaces } from "./components/RunningLog";
 import { races as allRaces } from "@/content/races";
@@ -14,13 +14,14 @@ import { getRunning } from "@/lib/strava";
 // re-render at most hourly so new posts / Strava runs show up without a redeploy
 export const revalidate = 3600;
 
-const tracklist = [
-  { n: "01", title: "hey stranger", href: "#about" },
-  { n: "02", title: "the day job", href: "#work" },
-  { n: "03", title: "things i built", href: "#projects" },
-  { n: "04", title: "museum of everything i've loved", href: "/paintings", side: "b" },
-  { n: "05", title: "postcards", href: "/travel", side: "b" },
-  { n: "06", title: "out running", href: "#running", side: "b", needs: "strava" },
+// the little table of contents near the top, which doubles as navigation
+const contents = [
+  { title: "hey stranger", href: "#about", group: "work" },
+  { title: "the day job", href: "#work", group: "work" },
+  { title: "things i built", href: "#projects", group: "work" },
+  { title: "museum of everything i've loved", href: "/paintings", group: "the rest" },
+  { title: "postcards", href: "/travel", group: "the rest" },
+  { title: "out running", href: "#running", group: "the rest", needs: "strava" },
 ];
 
 function SectionTitle({ kicker, children }) {
@@ -33,63 +34,53 @@ function SectionTitle({ kicker, children }) {
 }
 
 export default async function Home() {
-  const paintings = getPosts("paintings").slice(0, 3);
+  const allPaintings = getPosts("paintings");
+  const paintings = allPaintings.slice(0, 3);
+  // today's cover: rotate daily through the chosen paintings
+  const covers = cover.paintings.map((slug) => allPaintings.find((p) => p.slug === slug)).filter((p) => p?.cover);
+  const dayNumber = Math.floor(Date.now() / 86400000);
+  const coverPainting = covers[dayNumber % covers.length] ?? allPaintings.find((p) => p.cover);
   const trips = getPosts("travel").slice(0, 3);
   const running = await getRunning(); // cached for an hour; null if not connected or failing
   const races = upcomingRaces(allRaces);
-  const tracks = tracklist.filter((t) => t.needs !== "strava" || running || races.length > 0);
+  const items = contents.filter((t) => t.needs !== "strava" || running || races.length > 0);
 
   return (
     <main>
       <InkFilterDefs />
 
-      {/* ───────── title: my CD laid over the one in the collage ───────── */}
-      <section id="top" className="relative h-[100svh] min-h-[560px] overflow-hidden bg-ink" aria-label="ruslana korolov">
-        {/* a 16:9 frame that always covers the screen, so the disc stays pinned to the collage's CD */}
-        <div
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-          style={{ width: "max(100vw, calc(max(100svh, 560px) * 16 / 9))", aspectRatio: "16 / 9" }}
-        >
-          <Image src="/images/collage.jpg" alt="" fill priority sizes="(min-aspect-ratio: 16/9) 100vw, 178svh" className="object-cover" />
-          <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: "51.3%", top: "51.4%", width: "19.5%" }}>
-            <CDTitle />
-          </div>
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-paper" />
-        <p className="pointer-events-none absolute inset-x-0 bottom-5 text-center font-type text-xs text-ink">
-          click the disc · scroll ↓
-        </p>
-      </section>
+      {/* ───────── title: a magazine cover, with one of my paintings as cover art ───────── */}
+      <CoverHero painting={coverPainting} issueDate={cover.issueDate ?? issueDateLabel()} corner={cover.corner} />
 
-      {/* ───────── liner notes: the tracklist doubles as navigation ───────── */}
+      {/* ───────── contents: doubles as navigation ───────── */}
       <section className="px-4 pb-6 pt-16 sm:px-6">
-        <div className="relative mx-auto grid max-w-3xl rotate-[-0.6deg] gap-8 bg-[#F8F3E8] px-7 py-9 shadow-[0_12px_40px_rgba(27,23,20,0.18)] sm:grid-cols-[1fr_1.15fr] sm:px-10">
+        <div className="relative mx-auto max-w-3xl">
+        {/* (the CD, app/components/CDTitle.js, is parked until it finds a new home) */}
+        <div className="relative z-10 grid rotate-[-0.6deg] gap-8 bg-[#F8F3E8] px-7 py-9 shadow-[0_12px_40px_rgba(27,23,20,0.18)] sm:grid-cols-[1fr_1.15fr] sm:px-10">
           <span className="tape -top-3 left-10 -rotate-6" />
           <span className="tape -top-3 right-10 rotate-6" />
           <div>
-            <p className="font-type text-xs uppercase tracking-[0.3em] text-ink-soft">my blog · vol. 26</p>
-            <h1 className="mt-3 font-display text-4xl italic leading-tight">
+            <h1 className=" font-display text-4xl italic leading-tight">
               engineer by day,
               <br />
               painter by night.
             </h1>
-            <p className="mt-4 font-type text-xs text-ink-soft">liner notes</p>
           </div>
           <ol className="space-y-2 font-type text-sm">
-            {tracks.map((t, i) => (
-              <li key={t.n}>
-                {t.side === "b" && tracks[i - 1]?.side !== "b" && (
-                  <p className="mb-2 mt-4 text-[11px] uppercase tracking-[0.3em] text-lacquer">side b</p>
+            {items.map((t, i) => (
+              <li key={t.href}>
+                {t.group !== items[i - 1]?.group && (
+                  <p className={`mb-2 text-[11px] uppercase tracking-[0.3em] text-lacquer ${i ? "mt-4" : ""}`}>{t.group}</p>
                 )}
-                <Link href={t.href} className="group flex items-baseline gap-3">
-                  <span className="text-ink-soft">{t.n}</span>
-                  <span className="ink-link">{t.title}</span>
-                  <span className="ml-auto opacity-0 transition-opacity group-hover:opacity-100">▸</span>
+                <Link href={t.href} className="group flex items-baseline gap-2">
+                  <span className="ink-link group-hover:text-lacquer">{t.title}</span>
+                  <span className="text-lacquer opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true">→</span>
                 </Link>
               </li>
             ))}
           </ol>
           <NowPlaying className="border-t border-dashed border-ink/25 pt-5 sm:col-span-2" />
+        </div>
         </div>
       </section>
 
@@ -114,8 +105,8 @@ export default async function Home() {
               with a minor in <span className="italic">{profile.minor}</span>.
             </p>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-soft">
-              Side A of this site is the engineering: work, projects, the things I build. Side B is everything else: my
-              paintings, art I&apos;ve fallen for, and postcards from wherever I&apos;ve been.
+              Half of this site is the engineering: work, projects, the things I build. The other half is
+              everything else: my paintings, art I&apos;ve fallen for, and postcards from wherever I&apos;ve been.
             </p>
             <a href={`mailto:${profile.email}`} className="mt-6 inline-block font-type text-sm ink-link">
               {profile.email.replace("@", " [at] ")}
@@ -146,7 +137,7 @@ export default async function Home() {
                     </p>
                   )}
                 </div>
-                {e.current && <span className="w-fit bg-lacquer px-2 py-0.5 font-type text-xs text-paper">now playing</span>}
+                {e.current && <span className="w-fit bg-lacquer px-2 py-0.5 font-type text-xs text-paper">current</span>}
               </li>
             ))}
           </ul>
@@ -192,11 +183,11 @@ export default async function Home() {
         ))}
       </section>
 
-      {/* ───────── side b ───────── */}
+      {/* ───────── the rest: paintings, travel, running ───────── */}
       <SwanDivider />
 
-      <section id="side-b" className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
-        <p className="text-center font-type text-xs uppercase tracking-[0.3em] text-lacquer">side b</p>
+      <section id="the-rest" className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+        <p className="text-center font-type text-xs uppercase tracking-[0.3em] text-lacquer">the rest</p>
         <div className="mt-10 grid gap-10 md:grid-cols-2">
           <Link href="/paintings" className="group block">
             <div className="bg-rose p-8 shadow-[0_10px_30px_rgba(27,23,20,0.12)] transition-transform group-hover:-rotate-1">

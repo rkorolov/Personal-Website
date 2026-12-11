@@ -24,12 +24,13 @@ export default function SiteNav() {
   }, []);
 
   if (pathname?.startsWith("/studio")) return null;
+  const overCover = pathname === "/" && !scrolled;
 
   return (
     <nav
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
         scrolled ? "bg-paper/90 backdrop-blur-sm border-b border-ink/10" : "bg-transparent"
-      }`}
+      } ${overCover ? "text-[#EBC660] [text-shadow:0_1px_2px_rgba(27,23,20,0.45)]" : "text-ink"}`}
     >
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="font-display text-2xl italic tracking-tight" aria-label="home">
